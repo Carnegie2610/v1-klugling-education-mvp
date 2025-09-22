@@ -38,7 +38,7 @@ async function extractTextWithOCR(file: File): Promise<string> {
     const response = await fetch('https://api.ocr.space/parse/image', {
       method: 'POST',
       headers: {
-        'apikey': 'K84537440788957'
+        'apikey': 'env.api_key'
       },
       body: formData
     })
