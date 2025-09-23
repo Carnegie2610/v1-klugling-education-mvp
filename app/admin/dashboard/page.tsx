@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Users, GraduationCap, BookOpen, TrendingUp, Trash2 } from "lucide-react"
+import { Users, GraduationCap, BookOpen, TrendingUp, Trash2, LineChart, Activity } from "lucide-react"
 import { getFromLocalStorage, saveToLocalStorage } from "@/lib/utils"
 import type { Student, Exercise } from "@/types"
 import { SAMPLE_STUDENTS, SAMPLE_EXERCISES, CLASS_OPTIONS, SUBJECT_CONFIG } from "@/lib/sampleData"
@@ -111,7 +111,7 @@ export default function AdminDashboard() {
           <p className="text-gray-600">Verwalte Klassen, Schüler und Übungen</p>
         </div>
 
-        {/* Stats Cards */}
+        {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardContent className="p-6">
@@ -170,55 +170,62 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Tabs */}
-        <Tabs defaultValue="classes" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="classes">Klassen</TabsTrigger>
+        {/* Subject Overview */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Fächer-Übersicht</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {(["math", "german", "english"] as const).map((subject) => (
+                <Card key={subject} className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`${SUBJECT_CONFIG[subject].color} p-2 rounded-lg`}>
+                        <BookOpen className="h-5 w-5 text-white" />
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => navigateToSubject(subject, CLASS_OPTIONS[0])}>
+                        Verwalten
+                      </Button>
+                    </div>
+                    <div className="text-lg font-semibold text-gray-900 mb-1">{t(subject as any)}</div>
+                    <div className="text-sm text-gray-600">Schnellzugriff auf Klassen & Aufgaben</div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Activity */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Activity className="h-5 w-5" /> Letzte Aktivität</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white border">
+                <span>Neue Übung in Mathe hinzugefügt</span>
+                <span className="text-gray-500">vor 2 Std.</span>
+              </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white border">
+                <span>Klasse 3B: 2 neue Schüler</span>
+                <span className="text-gray-500">gestern</span>
+              </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-white border">
+                <span>Deutsch: Kapitel „Lesen“ aktualisiert</span>
+                <span className="text-gray-500">diese Woche</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Detailed Lists */}
+        <Tabs defaultValue="students" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="students">{t("students")}</TabsTrigger>
             <TabsTrigger value="exercises">{t("exercises")}</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="classes" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("classOverview")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {CLASS_OPTIONS.map((className) => {
-                    const studentCount = classStats[className] || 0
-                    return (
-                      <Card key={className} className="hover:shadow-md transition-shadow">
-                        <CardContent className="p-4">
-                          <div className="text-center">
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">
-                              {t("className")} {className}
-                            </h3>
-                            <p className="text-2xl font-bold text-indigo-600 mb-2">{studentCount}</p>
-                            <p className="text-sm text-gray-600 mb-4">{t("students")}</p>
-
-                            <div className="space-y-2">
-                              {(["math", "german", "english"] as const).map((subject) => (
-                                <Button
-                                  key={subject}
-                                  variant="outline"
-                                  size="sm"
-                                  className="w-full bg-transparent"
-                                  onClick={() => navigateToSubject(subject, className)}
-                                >
-                                  {t(subject as any)}
-                                </Button>
-                              ))}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
 
           <TabsContent value="students" className="space-y-6">
             <Card>
@@ -280,10 +287,16 @@ export default function AdminDashboard() {
                     <div key={exercise.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex-1">
                         <div className="flex items-center space-x-3 mb-2">
-                          <Badge className={SUBJECT_CONFIG[exercise.subject].color}>{t(exercise.subject as any)}</Badge>
-                          <Badge variant="outline">
-                            {t("level")} {exercise.level}
-                          </Badge>
+                          <Badge className={SUBJECT_CONFIG[exercise.subject as keyof typeof SUBJECT_CONFIG]?.color || "bg-indigo-500"}>{t(exercise.subject as any)}</Badge>
+                          {("class" in (exercise as any)) && (
+                            <Badge variant="outline">Klasse {(exercise as any).class}</Badge>
+                          )}
+                          {("chapter" in (exercise as any)) && (
+                            <Badge variant="outline">Kapitel {(exercise as any).chapter}</Badge>
+                          )}
+                          {("topic" in (exercise as any)) && (
+                            <Badge variant="outline">Thema {(exercise as any).topic}</Badge>
+                          )}
                           <Badge variant="secondary">{exercise.type}</Badge>
                         </div>
                         <p className="text-gray-900 font-medium">{exercise.question}</p>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,6 +22,9 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState("")
   const [extractedText, setExtractedText] = useState("")
+  const [dragActive, setDragActive] = useState(false)
+  const [progress, setProgress] = useState<number>(0)
+  const [previewQuestions, setPreviewQuestions] = useState<GeneratedQuestion[] | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const subjects = [
@@ -48,6 +51,45 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
     }
   }
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(false)
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) {
+      if (file.type === 'application/pdf') {
+        setSelectedFile(file)
+        setUploadStatus('idle')
+        setErrorMessage("")
+      } else {
+        setErrorMessage("Please drop a PDF file")
+        setUploadStatus('error')
+      }
+    }
+  }
+
+  // Simulated progress while uploading/processing
+  useEffect(() => {
+    if (!isUploading) return
+    setProgress(10)
+    const id = setInterval(() => {
+      setProgress((p) => (p < 90 ? p + 10 : p))
+    }, 400)
+    return () => clearInterval(id)
+  }, [isUploading])
+
   const handleUpload = async () => {
     if (!selectedFile || !subject) {
       setErrorMessage("Please select a file and subject")
@@ -73,40 +115,10 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
       const result = await response.json()
 
       if (result.success) {
+        setProgress(100)
         setUploadStatus('success')
         setExtractedText(result.extractedText)
-        
-        // Save questions to localStorage
-        const questionSet: QuestionSet = {
-          id: `set_${Date.now()}`,
-          subject,
-          level,
-          questions: result.questions,
-          createdAt: new Date().toISOString(),
-          pdfName: selectedFile.name
-        }
-        
-        saveQuestionSet(questionSet)
-        
-        // Notify parent component
-        if (onQuestionsGenerated) {
-          onQuestionsGenerated(result.questions)
-        }
-        
-        // Reset form
-        setSelectedFile(null)
-        setSubject("")
-        setLevel(1)
-        if (fileInputRef.current) {
-          fileInputRef.current.value = ""
-        }
-        
-        // Auto-hide success message after 5 seconds
-        setTimeout(() => {
-          setUploadStatus('idle')
-          setExtractedText("")
-        }, 5000)
-        
+        setPreviewQuestions(result.questions)
       } else {
         setUploadStatus('error')
         setErrorMessage(result.error || 'Failed to process PDF')
@@ -120,8 +132,40 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
     }
   }
 
+  const handleSavePreview = () => {
+    if (!previewQuestions || !selectedFile) return
+    const questionSet: QuestionSet = {
+      id: `set_${Date.now()}`,
+      subject,
+      level,
+      questions: previewQuestions,
+      createdAt: new Date().toISOString(),
+      pdfName: selectedFile.name
+    }
+    saveQuestionSet(questionSet)
+    if (onQuestionsGenerated) {
+      onQuestionsGenerated(previewQuestions)
+    }
+    // Reset form and preview
+    setSelectedFile(null)
+    setSubject("")
+    setLevel(1)
+    setPreviewQuestions(null)
+    setExtractedText("")
+    setProgress(0)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+  }
+
+  const handleDiscardPreview = () => {
+    setPreviewQuestions(null)
+    setExtractedText("")
+    setProgress(0)
+  }
+
   return (
-    <Card className="w-full max-w-2xl">
+    <Card className="w-full max-w-3xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <FileText className="h-5 w-5" />
@@ -129,23 +173,30 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* File Upload */}
+        {/* File Upload with Drag & Drop */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Select PDF File</label>
-          <div className="flex items-center gap-4">
-            <Input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf"
-              onChange={handleFileSelect}
-              className="flex-1"
-            />
-            {selectedFile && (
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <FileText className="h-4 w-4" />
-                {selectedFile.name}
-              </div>
-            )}
+          <label className="text-sm font-medium text-gray-700">Select or drop a PDF</label>
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${dragActive ? "border-indigo-500 bg-indigo-50" : "border-gray-300 bg-white"}`}
+          >
+            <div className="flex flex-col items-center gap-2">
+              <Upload className="h-6 w-6 text-gray-500" />
+              <p className="text-sm text-gray-600">
+                Drag & drop your PDF here, or
+                <button type="button" className="text-indigo-600 font-semibold ml-1 underline" onClick={() => fileInputRef.current?.click()}>
+                  browse
+                </button>
+              </p>
+              {selectedFile && (
+                <div className="mt-2 inline-flex items-center gap-2 text-sm text-gray-700 bg-gray-50 px-3 py-1 rounded-full">
+                  <FileText className="h-4 w-4" /> {selectedFile.name}
+                </div>
+              )}
+            </div>
+            <Input ref={fileInputRef} type="file" accept=".pdf" onChange={handleFileSelect} className="hidden" />
           </div>
         </div>
 
@@ -183,7 +234,7 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
           </Select>
         </div>
 
-        {/* Upload Button */}
+        {/* Upload Button & Progress */}
         <Button
           onClick={handleUpload}
           disabled={!selectedFile || !subject || isUploading}
@@ -201,6 +252,14 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
             </>
           )}
         </Button>
+        {isUploading && (
+          <div>
+            <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+              <div className="bg-indigo-600 h-2 rounded-full transition-all" style={{ width: `${progress}%` }}></div>
+            </div>
+            <div className="mt-1 text-xs text-gray-600">{progress}%</div>
+          </div>
+        )}
 
         {/* Status Messages */}
         {uploadStatus === 'success' && (
@@ -208,7 +267,7 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
             <CheckCircle className="h-5 w-5 text-green-600" />
             <div>
               <p className="text-green-800 font-medium">Questions generated successfully!</p>
-              <p className="text-green-600 text-sm">The questions are now available for students.</p>
+              <p className="text-green-600 text-sm">Review the questions below before saving.</p>
             </div>
           </div>
         )}
@@ -229,6 +288,34 @@ export function PDFUploader({ onQuestionsGenerated }: PDFUploaderProps) {
             <label className="text-sm font-medium text-gray-700">Extracted Text Preview</label>
             <div className="p-4 bg-gray-50 border rounded-lg max-h-32 overflow-y-auto">
               <p className="text-sm text-gray-700">{extractedText}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Questions Preview & Save */}
+        {previewQuestions && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Generated Questions Preview</h3>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={handleDiscardPreview}>Discard</Button>
+                <Button onClick={handleSavePreview}>Save</Button>
+              </div>
+            </div>
+            <div className="max-h-64 overflow-y-auto space-y-3">
+              {previewQuestions.map((q, i) => (
+                <div key={i} className="p-3 border rounded-lg bg-white">
+                  <div className="text-sm text-gray-500 mb-1">{q.type}</div>
+                  <div className="font-medium text-gray-900">{q.question}</div>
+                  {q.options && q.options.length > 0 && (
+                    <ul className="mt-1 text-sm text-gray-700 list-disc list-inside">
+                      {q.options.map((opt, idx) => (
+                        <li key={idx}>{opt}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}

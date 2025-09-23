@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 
 export async function POST(request: NextRequest) {
   try {
-    const { action, email, password, name, role, studentClass } = await request.json()
+    const { action, email, password, name, role, studentClass, avatar, gender } = await request.json()
 
     if (action === "login") {
       // Default login credentials for admin and student
@@ -20,6 +20,9 @@ export async function POST(request: NextRequest) {
             email: defaultCredentials.admin.email,
             name: defaultCredentials.admin.name,
             role: "admin",
+            avatar: avatar || undefined,
+            gender: gender || undefined,
+            coins: 0,
           },
         })
       }
@@ -33,6 +36,9 @@ export async function POST(request: NextRequest) {
             email: defaultCredentials.student.email,
             name: defaultCredentials.student.name,
             role: "student",
+            avatar: avatar || undefined,
+            gender: gender || undefined,
+            coins: 0,
           },
         })
       }
@@ -46,6 +52,9 @@ export async function POST(request: NextRequest) {
             email: "max@test.de",
             name: "Max Müller",
             role: "student",
+            avatar: avatar || undefined,
+            gender: gender || undefined,
+            coins: 0,
           },
         })
       }
@@ -58,6 +67,9 @@ export async function POST(request: NextRequest) {
             email: "admin@test.de",
             name: "Frau Schmidt",
             role: "admin",
+            avatar: avatar || undefined,
+            gender: gender || undefined,
+            coins: 0,
           },
         })
       }
@@ -66,13 +78,37 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "register") {
-      // Mock registration logic
-      // In a real app, this would save to a database
-      const newUser = {
+      // Mock registration logic - returns enhanced user object
+      const newUser: any = {
         id: Date.now().toString(),
         email,
         name,
         role,
+        avatar: avatar || undefined,
+        gender: gender || undefined,
+        coins: role === "student" ? 0 : undefined,
+      }
+
+      if (role === "student") {
+        // Initialize a simple student profile
+        newUser.studentData = {
+          id: newUser.id,
+          email,
+          name,
+          class: (studentClass as any) || "1A",
+          coins: 0,
+          progress: {
+            math: { level: 1, completed: [] },
+            german: { level: 1, completed: [] },
+            english: { level: 1, completed: [] },
+          },
+        }
+      } else if (role === "admin") {
+        newUser.adminData = {
+          id: newUser.id,
+          email,
+          name,
+        }
       }
 
       return NextResponse.json({

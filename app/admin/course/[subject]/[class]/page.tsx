@@ -18,7 +18,7 @@ export default function CourseManagementPage() {
   const router = useRouter()
   const params = useParams()
   const subject = params.subject as "math" | "german" | "english"
-  const className = params.class as string
+  const className = Number(params.class as string) // numeric classes only (1-5)
 
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [isGenerating, setIsGenerating] = useState(false)
@@ -55,7 +55,7 @@ export default function CourseManagementPage() {
       const formData = new FormData()
       formData.append('file', uploadedFile)
       formData.append('subject', subject)
-      formData.append('class', className) // Pass the class name for grade determination
+      formData.append('class', String(className)) // numeric class passed as string
       formData.append('level', '1') // Default level, can be made dynamic later
 
       console.log('Sending request to /api/upload-pdf with:', {
