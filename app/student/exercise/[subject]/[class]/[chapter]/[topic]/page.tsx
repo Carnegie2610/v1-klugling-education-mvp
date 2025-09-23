@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { Header } from "@/components/Header"
@@ -11,12 +11,15 @@ import { getFromLocalStorage, updateStudentCoins, updateStudentProgress } from "
 import type { Exercise, Student } from "@/types"
 import { SAMPLE_EXERCISES, SUBJECT_CONFIG } from "@/lib/sampleData"
 
-export default function ExercisePage() {
+export default function ExerciseRunnerPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
-  const params = useParams()
-  const subject = params.subject as "math" | "german" | "english"
-  const level = Number.parseInt(params.level as string)
+  const params = useParams<{ subject: string; class: string; chapter: string; topic: string }>()
+
+  const subject = (params.subject as any) as "math" | "german" | "english"
+  const classLevel = Number.parseInt(params.class as string)
+  const chapter = params.chapter as string
+  const topic = decodeURIComponent(params.topic as string)
 
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0)
@@ -25,6 +28,11 @@ export default function ExercisePage() {
   const [student, setStudent] = useState<Student | null>(null)
   const [completedExercises, setCompletedExercises] = useState<string[]>([])
 
+  const headerTitle = useMemo(() => {
+    const subjName = SUBJECT_CONFIG[subject]?.name || subject
+    return `${subjName} – Klasse ${classLevel} • ${chapter}`
+  }, [subject, classLevel, chapter])
+
   useEffect(() => {
     if (!loading) {
       if (!user || user.role !== "student") {
@@ -32,43 +40,45 @@ export default function ExercisePage() {
         return
       }
 
-      // Get exercises for this subject and level
-      const allExercises = getFromLocalStorage("exercises") || SAMPLE_EXERCISES
-      console.log('All exercises in storage:', allExercises)
-      console.log('Looking for exercises with subject:', subject, 'level:', level)
-      
-      const filteredExercises = allExercises.filter((ex: Exercise) => ex.subject === subject && ex.level === level)
-      console.log('Filtered exercises found:', filteredExercises)
-      setExercises(filteredExercises)
+      // Load exercises from storage or sample
+      const allExercises = (getFromLocalStorage("exercises") || SAMPLE_EXERCISES) as any[]
 
-      // Get current student
+      // Support new schema (class/chapter/topic) and legacy (level)
+      const filtered = allExercises.filter((ex: any) => {
+        const matchesSubject = ex.subject === subject
+        const matchesClass = typeof ex.class === "number" ? ex.class === classLevel : ex.level === classLevel
+        const matchesChapter = ex.chapter ? String(ex.chapter) === String(chapter) : true
+        const matchesTopic = ex.topic ? String(ex.topic) === String(topic) : true
+        return matchesSubject && matchesClass && matchesChapter && matchesTopic
+      }) as Exercise[]
+
+      setExercises(filtered)
+
+      // Current student
       const students = getFromLocalStorage("students") || []
       const currentStudent = students.find((s: Student) => s.id === user.id)
-      setStudent(currentStudent)
-
+      setStudent(currentStudent || null)
       if (currentStudent) {
         setCompletedExercises(currentStudent.progress[subject].completed)
       }
     }
-  }, [user, loading, router, subject, level])
+  }, [user, loading, router, subject, classLevel, chapter, topic])
 
   const handleAnswer = (correct: boolean) => {
     setIsCorrect(correct)
     setShowFeedback(true)
 
     if (correct && student) {
-      // Award coin
-      updateStudentCoins(student.id, 1)
-
-      // Mark exercise as completed
       const currentExercise = exercises[currentExerciseIndex]
+      const reward = (currentExercise as any).coinReward ?? 1
+      updateStudentCoins(student.id, reward)
+
       if (!completedExercises.includes(currentExercise.id)) {
         updateStudentProgress(student.id, subject, currentExercise.id)
         setCompletedExercises([...completedExercises, currentExercise.id])
       }
     }
 
-    // Auto-advance after 2 seconds
     setTimeout(() => {
       if (correct) {
         handleNextExercise()
@@ -84,16 +94,15 @@ export default function ExercisePage() {
       setShowFeedback(false)
       setIsCorrect(false)
     } else {
-      // Level completed
       if (student) {
-        updateStudentProgress(student.id, subject, "", level + 1)
+        updateStudentProgress(student.id, subject, "", classLevel + 1)
       }
       router.push("/student/dashboard")
     }
   }
 
   const handleBack = () => {
-    router.push("/student/dashboard")
+    router.push(`/student/exercise/${subject}/${classLevel}/${encodeURIComponent(chapter)}`)
   }
 
   if (loading) {
@@ -116,11 +125,11 @@ export default function ExercisePage() {
             <Trophy className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Keine Aufgaben verfügbar</h1>
             <p className="text-gray-600 mb-6">
-              Für {SUBJECT_CONFIG[subject].name} Level {level} sind noch keine Aufgaben vorhanden.
+              Für {SUBJECT_CONFIG[subject]?.name || subject} – Klasse {classLevel} ({chapter} • {topic}) sind noch keine Aufgaben vorhanden.
             </p>
             <Button onClick={handleBack} className="flex items-center space-x-2">
               <ArrowLeft className="h-4 w-4" />
-              <span>Zurück zum Dashboard</span>
+              <span>Zurück</span>
             </Button>
           </div>
         </main>
@@ -144,45 +153,26 @@ export default function ExercisePage() {
 
           <div className="text-center">
             <h1 className="text-xl font-bold text-gray-900">
-              {SUBJECT_CONFIG[subject].name} - Level {level}
+              {headerTitle}
             </h1>
             <p className="text-sm text-gray-600">
-              Aufgabe {currentExerciseIndex + 1} von {exercises.length}
+              Thema: {topic} • Aufgabe {currentExerciseIndex + 1} von {exercises.length}
             </p>
           </div>
 
           <div className="w-20"></div>
         </div>
 
-        {/* Progress Bar */}
         <div className="mb-8">
           <div className="bg-gray-200 rounded-full h-2">
-            <div
-              className="bg-indigo-600 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            ></div>
+            <div className="bg-indigo-600 h-2 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
           </div>
         </div>
 
-        <ExerciseCard
-          exercise={currentExercise}
-          onAnswer={handleAnswer}
-          showFeedback={showFeedback}
-          isCorrect={isCorrect}
-        />
-
-        {showFeedback && isCorrect && currentExerciseIndex === exercises.length - 1 && (
-          <div className="text-center mt-8">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-              <Trophy className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-green-800 mb-2">Level abgeschlossen!</h2>
-              <p className="text-green-700">
-                Großartig! Du hast Level {level} in {SUBJECT_CONFIG[subject].name} gemeistert.
-              </p>
-            </div>
-          </div>
-        )}
+        <ExerciseCard exercise={currentExercise} onAnswer={handleAnswer} showFeedback={showFeedback} isCorrect={isCorrect} />
       </main>
     </div>
   )
 }
+
+

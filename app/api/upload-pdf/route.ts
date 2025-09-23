@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { OpenAI } from "openai"
-const pdfParse = require("pdf-parse")
+import pdfParse from "pdf-parse"
 
 // Initialize OpenAI client
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY

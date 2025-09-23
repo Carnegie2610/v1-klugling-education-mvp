@@ -7,7 +7,7 @@ import { Header } from "@/components/Header"
 import { ProgressBar } from "@/components/ProgressBar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { TrendingUp, Target, Award, Calculator, Book, Lightbulb } from "lucide-react"
+import { TrendingUp, Target, Award, Calculator, Book, Lightbulb, Flame } from "lucide-react"
 import { getFromLocalStorage } from "@/lib/utils"
 import type { Student, Exercise } from "@/types"
 import { SAMPLE_STUDENTS, SAMPLE_EXERCISES, SUBJECT_CONFIG } from "@/lib/sampleData"
@@ -50,9 +50,11 @@ export default function ProgressPage() {
   const getSubjectProgress = (subject: "math" | "german" | "english") => {
     if (!student) return { completed: 0, total: 0, percentage: 0 }
 
-    const subjectExercises = exercises.filter(
-      (ex) => ex.subject === subject && ex.level <= student.progress[subject].level,
-    )
+    const subjectExercises = (exercises as any[]).filter((ex) => {
+      const matchesSubject = ex.subject === subject
+      const level = ex.class ?? ex.level
+      return matchesSubject && level <= student.progress[subject].level
+    })
     const completed = student.progress[subject].completed.length
     const total = subjectExercises.length
     const percentage = total > 0 ? (completed / total) * 100 : 0
@@ -180,11 +182,12 @@ export default function ProgressPage() {
           </CardContent>
         </Card>
 
-        {/* Subject Progress */}
+        {/* Subject Progress with visual bars and streak */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {(["math", "german", "english"] as const).map((subject) => {
             const progress = getSubjectProgress(subject)
             const IconComponent = subject === "math" ? Calculator : subject === "german" ? Book : Lightbulb
+            const streak = Math.min(7, Math.floor(progress.percentage / 20))
 
             return (
               <Card key={subject}>
@@ -207,6 +210,13 @@ export default function ProgressPage() {
                   <div className="text-center">
                     <div className="text-2xl font-bold text-gray-900 mb-1">{Math.round(progress.percentage)}%</div>
                     <p className="text-sm text-gray-600">Fortschritt</p>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-1">
+                    {Array.from({ length: streak }).map((_, i) => (
+                      <Flame key={i} className="h-4 w-4 text-orange-500" />
+                    ))}
+                    {streak === 0 && <span className="text-xs text-gray-500">Kein Streak</span>}
                   </div>
                 </CardContent>
               </Card>
@@ -247,6 +257,17 @@ export default function ProgressPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Continue Learning CTA */}
+        <div className="mt-8 text-center">
+          <button
+            onClick={() => router.push("/student/dashboard")}
+            className="inline-block px-8 py-4 text-lg font-extrabold text-white rounded-2xl shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99]"
+            style={{ backgroundImage: "linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%)" }}
+          >
+            Weiterlernen
+          </button>
+        </div>
       </main>
     </div>
   )

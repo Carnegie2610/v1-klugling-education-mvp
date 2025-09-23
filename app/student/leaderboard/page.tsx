@@ -7,7 +7,7 @@ import { Header } from "@/components/Header"
 import { LeaderboardTable } from "@/components/LeaderboardTable"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Trophy, Users, Award } from "lucide-react"
+import { Trophy, Users, Award, ArrowUpRight, ArrowDownRight, Coins, User } from "lucide-react"
 import { getLeaderboard, getFromLocalStorage } from "@/lib/utils"
 import type { Student } from "@/types"
 import { CLASS_OPTIONS, SAMPLE_STUDENTS } from "@/lib/sampleData"
@@ -18,6 +18,8 @@ export default function LeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<(Student & { rank: number })[]>([])
   const [selectedClass, setSelectedClass] = useState<string>("all")
   const [currentStudent, setCurrentStudent] = useState<Student | null>(null)
+  const [rankDelta, setRankDelta] = useState<number>(0)
+  const [sessionCoins, setSessionCoins] = useState<number>(0)
 
   useEffect(() => {
     if (!loading) {
@@ -51,6 +53,20 @@ export default function LeaderboardPage() {
     setLeaderboard(rankings)
   }, [selectedClass])
 
+  // Track rank changes and session coins (from sessionStorage if available)
+  useEffect(() => {
+    if (!user) return
+    const current = leaderboard.find((s) => s.id === user.id)?.rank
+    if (!current) return
+    const lastRankRaw = sessionStorage.getItem("klugling-last-rank")
+    const lastRank = lastRankRaw ? Number(lastRankRaw) : current
+    setRankDelta(lastRank - current) // positive means moved up
+    sessionStorage.setItem("klugling-last-rank", String(current))
+
+    const coinsRaw = sessionStorage.getItem("klugling-session-coins")
+    setSessionCoins(coinsRaw ? Number(coinsRaw) : 0)
+  }, [leaderboard, user])
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -63,6 +79,9 @@ export default function LeaderboardPage() {
   }
 
   const currentStudentRank = leaderboard.find((s) => s.id === user?.id)?.rank || 0
+  const currentIndex = leaderboard.findIndex((s) => s.id === user?.id)
+  const friendAbove = currentIndex > 0 ? leaderboard[currentIndex - 1] : undefined
+  const friendBelow = currentIndex >= 0 && currentIndex < leaderboard.length - 1 ? leaderboard[currentIndex + 1] : undefined
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -82,21 +101,42 @@ export default function LeaderboardPage() {
 
           {currentStudentRank > 0 && (
             <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center space-x-3">
                   <div className="bg-indigo-100 p-2 rounded-full">
                     <Users className="h-5 w-5 text-indigo-600" />
                   </div>
                   <div>
-                    <p className="font-semibold text-indigo-900">Dein aktueller Rang</p>
+                    <p className="font-semibold text-indigo-900">Dein neuer Rang</p>
                     <p className="text-sm text-indigo-700">
                       {selectedClass === "all" ? "Schulweit" : `Klasse ${selectedClass}`}
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-indigo-600">#{currentStudentRank}</p>
-                  <p className="text-sm text-indigo-700">von {leaderboard.length}</p>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-2xl font-bold text-indigo-600">#{currentStudentRank}</p>
+                    <p className="text-sm text-indigo-700">von {leaderboard.length}</p>
+                  </div>
+                  {rankDelta !== 0 && (
+                    <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-sm font-semibold ${
+                      rankDelta > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                    }`}>
+                      {rankDelta > 0 ? (
+                        <ArrowUpRight className="h-4 w-4 animate-bounce" />
+                      ) : (
+                        <ArrowDownRight className="h-4 w-4 animate-bounce" />
+                      )}
+                      {Math.abs(rankDelta)} Plätze
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-3">
+                <div className="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold">
+                  <Coins className="h-4 w-4" />
+                  +{sessionCoins} Coins (heute)
                 </div>
               </div>
             </div>
@@ -138,6 +178,34 @@ export default function LeaderboardPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Friend comparisons */}
+        {currentStudent && (friendAbove || friendBelow) && (
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {friendAbove && (
+              <Card className="border-green-200">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <User className="h-6 w-6 text-green-600" />
+                  <div className="flex-1">
+                    <div className="font-semibold text-slate-900">Vor dir: {friendAbove.name}</div>
+                    <div className="text-sm text-slate-600">Rang #{friendAbove.rank} • {friendAbove.coins} Coins</div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            {friendBelow && (
+              <Card className="border-amber-200">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <User className="h-6 w-6 text-amber-600" />
+                  <div className="flex-1">
+                    <div className="font-semibold text-slate-900">Hinter dir: {friendBelow.name}</div>
+                    <div className="text-sm text-slate-600">Rang #{friendBelow.rank} • {friendBelow.coins} Coins</div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {/* Achievement Hints */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
