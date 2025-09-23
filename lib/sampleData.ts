@@ -106,7 +106,7 @@ export const SAMPLE_STUDENTS: Student[] = [
     id: "1",
     email: "max@test.de",
     name: "Max Müller",
-    class: "3A",
+    class: "3",
     coins: 45,
     progress: {
       math: { level: 2, completed: ["math_1_1", "math_1_2"] },
@@ -118,7 +118,7 @@ export const SAMPLE_STUDENTS: Student[] = [
     id: "2",
     email: "anna@test.de",
     name: "Anna Schmidt",
-    class: "3A",
+    class: "3",
     coins: 62,
     progress: {
       math: { level: 2, completed: ["math_1_1", "math_1_2", "math_2_1"] },
@@ -130,7 +130,7 @@ export const SAMPLE_STUDENTS: Student[] = [
     id: "3",
     email: "tom@test.de",
     name: "Tom Weber",
-    class: "3B",
+    class: "3",
     coins: 28,
     progress: {
       math: { level: 1, completed: ["math_1_1"] },
@@ -142,7 +142,7 @@ export const SAMPLE_STUDENTS: Student[] = [
     id: "4",
     email: "lisa@test.de",
     name: "Lisa Fischer",
-    class: "3A",
+    class: "3",
     coins: 73,
     progress: {
       math: { level: 3, completed: ["math_1_1", "math_1_2", "math_2_1"] },
@@ -154,7 +154,7 @@ export const SAMPLE_STUDENTS: Student[] = [
 
 // Numeric class options for new flows (kept alongside legacy A/B for compatibility)
 export const CLASS_NUMERIC_OPTIONS = [1, 2, 3, 4, 5] as const
-export const CLASS_OPTIONS = ["1A", "1B", "2A", "2B", "3A", "3B", "4A", "4B"] as const
+export const CLASS_OPTIONS = ["1", "2", "3", "4"] as const
 
 export const SUBJECT_CONFIG = {
   math: {

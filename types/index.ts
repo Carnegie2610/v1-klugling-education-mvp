@@ -2,7 +2,7 @@ export interface Student {
   id: string
   email: string
   name: string
-  class: "1A" | "1B" | "2A" | "2B" | "3A" | "3B" | "4A" | "4B"
+  class: "1"| "2"  | "3" | "4" 
   coins: number
   progress: {
     math: { level: number; completed: string[] }

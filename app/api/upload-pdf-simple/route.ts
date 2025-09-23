@@ -13,10 +13,10 @@ interface GeneratedQuestion {
 // Map German class names to grade levels (Klassenstufe)
 const getGradeFromClass = (className: string): number => {
   const classToGrade: { [key: string]: number } = {
-    '1A': 1, '1B': 1,  // Klasse 1A, 1B = Grade 1
-    '2A': 2, '2B': 2,  // Klasse 2A, 2B = Grade 2  
-    '3A': 3, '3B': 3,  // Klasse 3A, 3B = Grade 3
-    '4A': 4, '4B': 4   // Klasse 4A, 4B = Grade 4
+    '1': 1,  // Klasse 1A, 1B = Grade 1
+     '2': 2,  // Klasse 2A, 2B = Grade 2  
+     '3': 3,  // Klasse 3A, 3B = Grade 3
+    '4': 4   // Klasse 4A, 4B = Grade 4
   }
   const grade = classToGrade[className] || 3 // Default to grade 3
   console.log(`German class ${className} mapped to Grade ${grade}`)
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData()
     const file = formData.get('file') as File
     const subject = formData.get('subject') as string
-    const className = formData.get('class') as string || '3A'
+    const className = formData.get('class') as string || '3'
 
     console.log('Received:', { 
       fileName: file?.name, 

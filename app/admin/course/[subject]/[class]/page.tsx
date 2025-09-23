@@ -217,15 +217,33 @@ export default function CourseManagementPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Level 1:</span>
-                    <span className="font-semibold">{exercises.filter((ex) => ex.level === 1).length}</span>
+                    <span className="font-semibold">
+                      {
+                        exercises.filter(
+                          (ex: any) => (ex as any).level === 1
+                        ).length
+                      }
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Level 2:</span>
-                    <span className="font-semibold">{exercises.filter((ex) => ex.level === 2).length}</span>
+                    <span className="font-semibold">
+                      {
+                        exercises.filter(
+                          (ex: any) => (ex as any).level === 2
+                        ).length
+                      }
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Level 3:</span>
-                    <span className="font-semibold">{exercises.filter((ex) => ex.level === 3).length}</span>
+                    <span className="font-semibold">
+                      {
+                        exercises.filter(
+                          (ex: any) => (ex as any).level === 3
+                        ).length
+                      }
+                    </span>
                   </div>
                 </div>
               </CardContent>
@@ -251,12 +269,14 @@ export default function CourseManagementPage() {
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
                             <div className="flex items-center space-x-2 mb-2">
-                              <Badge variant="outline">Level {exercise.level}</Badge>
+                              <Badge variant="outline">
+                                Level {(exercise as any).level || 1}
+                              </Badge>
                               <Badge variant="secondary">{exercise.type}</Badge>
                             </div>
                             <p className="font-medium text-gray-900 mb-2">{exercise.question}</p>
                             <div className="text-sm text-gray-600">
-                              <p>Optionen: {exercise.options.join(", ")}</p>
+                              <p>Optionen: {exercise.options?.join(", ")}</p>
                             </div>
                           </div>
                           <Button

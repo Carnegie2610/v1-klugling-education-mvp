@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
 import { OpenAI } from "openai"
-import pdfParse from "pdf-parse"
 
-// Initialize OpenAI client
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY
-if (!OPENAI_API_KEY) {
-  throw new Error('Missing OPENAI_API_KEY environment variable')
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
+// Initialize OpenAI client lazily to avoid evaluation at build time
+function getOpenAIClient() {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) {
+    throw new Error('Missing OPENAI_API_KEY environment variable')
+  }
+  return new OpenAI({ apiKey })
 }
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY })
 
 interface GeneratedQuestion {
   id: string
@@ -49,8 +54,9 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer())
     console.log('PDF buffer size:', buffer.length)
     
-    // Extract text from PDF
+    // Extract text from PDF (lazy import to prevent build-time evaluation)
     console.log('Extracting text from PDF...')
+    const pdfParse = (await import('pdf-parse')).default
     const pdfData = await pdfParse(buffer)
     const extractedText = pdfData.text
 
@@ -126,6 +132,7 @@ async function generateQuestionsFromText(text: string, subject: string, level: n
     `
 
     console.log('Calling OpenAI API...')
+    const openai = getOpenAIClient()
     const response = await openai.chat.completions.create({
       model: "gpt-3.5-turbo",
       messages: [

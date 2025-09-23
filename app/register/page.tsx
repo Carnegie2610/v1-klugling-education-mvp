@@ -32,7 +32,7 @@ export default function RegisterPage() {
   useEffect(() => {
     if (user) {
       if (user.role === "student") {
-        router.push("/student/dashboard")
+        router.push("/student/avatar")
       } else {
         router.push("/admin/dashboard")
       }
@@ -60,7 +60,7 @@ export default function RegisterPage() {
 
     if (success) {
       if (activeTab === "student") {
-        router.push("/student/dashboard")
+        router.push("/student/avatar")
       } else {
         router.push("/admin/dashboard")
       }

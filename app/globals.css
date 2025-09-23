@@ -10,7 +10,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  /* Kid-friendly palette */
+  --primary: #3B82F6; /* bright blue */
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -23,6 +24,7 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /* Charts */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -37,6 +39,10 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* Kid-friendly additional colors */
+  --success: #10B981; /* green */
+  --warning: #F59E0B; /* orange */
+  --bg-soft: #F9FAFB; /* light gray */
 }
 
 .dark {
@@ -120,6 +126,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: var(--bg-soft);
   }
 }
 
@@ -142,6 +149,42 @@
 
 .coin-animation {
   animation: coin-bounce 0.6s ease-in-out;
+}
+
+/* Page transition (fade/slide) */
+@keyframes page-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-transition {
+  animation: page-fade 300ms ease;
+}
+
+/* Button hover effects */
+.btn-animate {
+  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.btn-animate:hover {
+  transform: translateY(-1px) scale(1.01);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+}
+
+/* Success celebration (scale + fade) */
+@keyframes celebrate-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  60% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.celebrate {
+  animation: celebrate-pop 400ms ease;
+}
+
+/* Progress bar filling */
+.progress-animated {
+  transition: width 500ms ease-out;
 }
 
 /* Smooth transitions for interactive elements */
@@ -178,4 +221,13 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+/* Large buttons for kid-friendly tap targets */
+.btn-large {
+  min-height: 48px;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  font-weight: 700;
+  border-radius: 1rem;
 }

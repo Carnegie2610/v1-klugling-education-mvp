@@ -20,7 +20,7 @@ export default function StudentLoginPage() {
     try {
       const ok = await login(email, password, "student")
       if (ok) {
-        router.push("/student/dashboard")
+        router.push("/student/avatar")
       } else {
         setError("Ups! Das hat nicht geklappt. Bitte prüfe deine Daten.")
       }

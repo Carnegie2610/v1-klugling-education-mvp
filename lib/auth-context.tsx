@@ -9,7 +9,7 @@ import { SAMPLE_STUDENTS, SAMPLE_EXERCISES } from "@/lib/sampleData"
 interface AuthContextType {
   user: User | null
   login: (email: string, password: string, role: UserRole) => Promise<boolean>
-  register: (email: string, password: string, name: string, role: UserRole, studentClass?: string) => Promise<boolean>
+  register: (email: string, password: string, name: string, role: UserRole, studentClass?: string, avatar?: string, gender?: "male" | "female") => Promise<boolean>
   logout: () => void
   loading: boolean
 }
@@ -90,7 +90,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: "admin1",
           email: "admin@klugling.edu",
           name: "Admin User",
-          role: "admin" as UserRole
+          role: "admin" as UserRole,
+          coins: 0,
         }
         setCurrentUser(adminUser)
         setUser(adminUser)
@@ -107,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             id: "student1",
             email: "student@klugling.edu",
             name: "Student User",
-            class: "1B" as "1A" | "1B" | "2A" | "2B" | "3A" | "3B" | "4A" | "4B",
+            class: "1" as "1"  | "2" |  "3" |  "4" ,
             coins: 0,
             progress: {
               math: { level: 1, completed: [] },
@@ -124,7 +125,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: "student@klugling.edu",
           name: "Student User",
           role: "student" as UserRole,
-          studentData: defaultStudent
+          studentData: defaultStudent,
+          avatar: undefined,
+          gender: undefined,
+          coins: defaultStudent.coins,
         }
         setCurrentUser(studentUser)
         setUser(studentUser)
@@ -153,6 +157,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     name: string,
     role: UserRole,
     studentClass?: string,
+    avatar?: string,
+    gender?: "male" | "female",
   ): Promise<boolean> => {
     try {
       const users = getFromLocalStorage("users") || []
@@ -167,6 +173,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         name,
         role,
+        avatar,
+        gender,
+        coins: role === "student" ? 0 : undefined,
       }
 
       if (role === "student" && studentClass) {
@@ -175,7 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: newUser.id,
           email,
           name,
-          class: studentClass as "1A" | "1B" | "2A" | "2B" | "3A" | "3B" | "4A" | "4B",
+          class: studentClass as "1" | "2" | "3" | "4",
           coins: 0,
           progress: {
             math: { level: 1, completed: [] },

@@ -3,17 +3,19 @@
 import { useAuth } from "@/lib/auth-context"
 import { useI18n } from "@/lib/i18n-context"
 import { Button } from "@/components/ui/button"
-import { Coins, LogOut, GraduationCap, Home, Trophy, TrendingUp } from "lucide-react"
+import { Coins, LogOut, GraduationCap, Home, Trophy, TrendingUp, ArrowLeft } from "lucide-react"
 import { getFromLocalStorage } from "@/lib/utils"
 import type { Student } from "@/types"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { LanguageSwitcher } from "./LanguageSwitcher"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export function Header() {
   const { user, logout } = useAuth()
   const { t } = useI18n()
   const pathname = usePathname()
+  const router = useRouter()
 
   const getStudentCoins = () => {
     if (user?.role === "student") {
@@ -31,6 +33,16 @@ export function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-3">
+            {pathname !== "/" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.back()}
+                className="flex items-center space-x-1"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            )}
             <Link href={user?.role === "student" ? "/student/dashboard" : "/admin/dashboard"}>
               <div className="bg-indigo-600 p-2 rounded-lg hover:bg-indigo-700 transition-colors cursor-pointer">
                 <GraduationCap className="h-6 w-6 text-white" />
@@ -83,9 +95,18 @@ export function Header() {
               </span>
 
               {user.role === "student" && (
-                <div className="flex items-center space-x-1 bg-yellow-100 px-3 py-1 rounded-full">
-                  <Coins className="h-4 w-4 text-yellow-600" />
-                  <span className="text-sm font-semibold text-yellow-800">{getStudentCoins()}</span>
+                <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-1 bg-yellow-100 px-3 py-1 rounded-full shadow-sm">
+                    <Coins className="h-4 w-4 text-yellow-600" />
+                    <span className="text-sm font-extrabold text-yellow-800">{getStudentCoins()}</span>
+                  </div>
+                  <Avatar className="h-8 w-8">
+                    {user.avatar ? (
+                      <AvatarImage src={user.avatar} alt={user.name} />
+                    ) : (
+                      <AvatarFallback>{user.name?.slice(0,1) || "S"}</AvatarFallback>
+                    )}
+                  </Avatar>
                 </div>
               )}
 

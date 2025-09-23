@@ -58,7 +58,7 @@ export default function StudentDashboard() {
   const handleContinueSubject = (subject: "math" | "german" | "english") => {
     if (!student) return
     const level = student.progress[subject].level
-    router.push(`/student/exercise/${subject}/${level}`)
+    router.push(`/student/class/${subject}`)
   }
 
   if (loading) {
