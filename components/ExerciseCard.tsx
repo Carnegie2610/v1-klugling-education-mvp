@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,6 +20,17 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
   const [showHint, setShowHint] = useState(false)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [textAnswer, setTextAnswer] = useState("")
+  const [wrongAttempts, setWrongAttempts] = useState(0)
+  const [coinBurst, setCoinBurst] = useState(false)
+  const [hintUses, setHintUses] = useState(0)
+
+  useEffect(() => {
+    if (showFeedback && isCorrect) {
+      setCoinBurst(true)
+      const timer = setTimeout(() => setCoinBurst(false), 1200)
+      return () => clearTimeout(timer)
+    }
+  }, [showFeedback, isCorrect])
 
   const handleAnswerClick = (answerIndex: number) => {
     if (showFeedback) return
@@ -28,13 +39,26 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
 
     let correct = false
     if (exercise.type === "multiple_choice") {
-      correct = answerIndex === exercise.correct_answer
+      const expected = (exercise as any).correctAnswer ?? (exercise as any).correct_answer
+      correct = answerIndex === expected
     } else if (exercise.type === "yes_no") {
       const isYes = answerIndex === 0
-      correct = isYes === exercise.correct_answer
+      const expected = (exercise as any).correctAnswer ?? (exercise as any).correct_answer
+      correct = isYes === expected
     }
 
     onAnswer(correct)
+
+    if (!correct) {
+      setWrongAttempts((prev) => {
+        const next = prev + 1
+        if (next >= 3) {
+          setShowHint(true)
+          setHintUses((h) => h + 1)
+        }
+        return next
+      })
+    }
   }
 
   const handleTextSubmit = () => {
@@ -42,10 +66,22 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
 
     // Simple text comparison (case insensitive, trimmed)
     const userAnswer = textAnswer.trim().toLowerCase()
-    const correctAnswer = String(exercise.correct_answer).trim().toLowerCase()
+    const expectedRaw = (exercise as any).correctAnswer ?? (exercise as any).correct_answer
+    const correctAnswer = String(expectedRaw).trim().toLowerCase()
     
     const correct = userAnswer === correctAnswer
     onAnswer(correct)
+
+    if (!correct) {
+      setWrongAttempts((prev) => {
+        const next = prev + 1
+        if (next >= 3) {
+          setShowHint(true)
+          setHintUses((h) => h + 1)
+        }
+        return next
+      })
+    }
   }
 
   const getButtonVariant = (index: number) => {
@@ -57,7 +93,7 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
   }
 
   const getButtonClassName = (index: number) => {
-    let baseClass = "h-16 text-lg font-medium transition-all duration-200"
+    let baseClass = "h-16 md:h-20 text-lg md:text-xl font-semibold transition-all duration-200 rounded-2xl"
 
     if (!showFeedback) {
       baseClass += " hover:scale-105"
@@ -92,12 +128,12 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
                 onChange={(e) => setTextAnswer(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleTextSubmit()}
                 disabled={showFeedback}
-                className="text-lg h-12"
+                className="text-lg h-14 md:h-16 rounded-2xl"
               />
               <Button
                 onClick={handleTextSubmit}
                 disabled={showFeedback || !textAnswer.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700"
+                className="bg-indigo-600 hover:bg-indigo-700 h-14 md:h-16 text-lg md:text-xl rounded-2xl"
               >
                 Antwort abschicken
               </Button>
@@ -121,7 +157,7 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
 
         {/* Feedback */}
         {showFeedback && (
-          <div className="text-center space-y-4">
+          <div className="text-center space-y-4 relative">
             {isCorrect ? (
               <div className="flex items-center justify-center space-x-2 text-green-600">
                 <CheckCircle className="h-8 w-8" />
@@ -141,7 +177,7 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
                   {exercise.type === "text_input" ? (
                     <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
                       <p className="text-sm text-red-800">
-                        <span className="font-medium">Richtige Antwort:</span> {exercise.correct_answer}
+                        <span className="font-medium">Richtige Antwort:</span> {(exercise as any).correctAnswer ?? (exercise as any).correct_answer}
                       </p>
                     </div>
                   ) : (
@@ -150,20 +186,62 @@ export function ExerciseCard({ exercise, onAnswer, showFeedback, isCorrect }: Ex
                 </div>
               </div>
             )}
+
+            {isCorrect && coinBurst && (
+              <div className="pointer-events-none absolute inset-0">
+                <div className="absolute inset-x-0 -top-6 flex justify-center">
+                  <span className="px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-sm font-extrabold animate-bounce">
+                    +{(exercise as any).coinReward ?? 1} coins
+                  </span>
+                </div>
+                <div className="absolute left-1/4 -top-3 animate-ping">
+                  <Coins className="h-5 w-5 text-yellow-500" />
+                </div>
+                <div className="absolute right-1/4 -top-4 animate-ping [animation-delay:150ms]">
+                  <Coins className="h-5 w-5 text-yellow-500" />
+                </div>
+                <div className="absolute left-1/2 -top-2 animate-ping [animation-delay:300ms]">
+                  <Coins className="h-5 w-5 text-yellow-500" />
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Hint Button */}
-        {!showFeedback && (
-          <div className="text-center">
-            <Button variant="ghost" onClick={() => setShowHint(!showHint)} className="flex items-center space-x-2">
-              <Lightbulb className="h-4 w-4" />
-              <span>{showHint ? "Tipp verstecken" : "Tipp anzeigen"}</span>
-            </Button>
+        {/* Hint System: shows after first failed attempt; auto-reveals after 3 */}
+        {!showFeedback && wrongAttempts >= 1 && (
+          <div className="text-center animate-in fade-in duration-300">
+            {!showHint && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setShowHint(true)
+                  setHintUses((h) => h + 1)
+                }}
+                className="flex items-center space-x-2 mx-auto"
+              >
+                <Lightbulb className="h-4 w-4" />
+                <span>Brauchst du einen Tipp?</span>
+              </Button>
+            )}
 
             {showHint && (
-              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="mt-3 p-4 bg-yellow-50 border border-yellow-200 rounded-xl animate-in fade-in zoom-in-50 duration-300">
                 <p className="text-sm text-yellow-800">{exercise.hint}</p>
+
+                <div className="mt-3">
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setShowHint(false)
+                      setSelectedAnswer(null)
+                      setTextAnswer("")
+                    }}
+                    className="h-10 rounded-xl"
+                  >
+                    Nochmal versuchen
+                  </Button>
+                </div>
               </div>
             )}
           </div>

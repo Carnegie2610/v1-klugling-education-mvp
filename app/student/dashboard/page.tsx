@@ -91,23 +91,48 @@ export default function StudentDashboard() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             {t("welcomeBack")}, {student.name}!
           </h1>
-          <p className="text-gray-600">{t("chooseSubject")}</p>
+          <p className="text-gray-600">Wähle ein Fach, um loszulegen.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {(["math", "german", "english"] as const).map((subject) => {
+          {(["math", "english"] as const).map((subject) => {
             const stats = getExerciseStats(subject)
             return (
-              <SubjectCard
-                key={subject}
-                subject={subject}
-                level={student.progress[subject].level}
-                completedExercises={stats.completed}
-                totalExercises={stats.total}
-                onContinue={() => handleContinueSubject(subject)}
-              />
+              <div key={subject} className="transform transition-transform duration-200 hover:scale-[1.02]">
+                <SubjectCard
+                  subject={subject}
+                  level={student.progress[subject].level}
+                  completedExercises={stats.completed}
+                  totalExercises={stats.total}
+                  onContinue={() => handleContinueSubject(subject)}
+                />
+              </div>
             )
           })}
+
+          {/* Science placeholder card */}
+          <div className="group bg-white p-6 rounded-xl shadow-sm border border-green-100 hover:shadow-lg transform transition-all duration-200 hover:scale-[1.02]">
+            <div className="bg-green-500 p-4 rounded-lg w-fit mb-4">
+              {/* Simple science emoji/icon */}
+              <span className="text-2xl" role="img" aria-label="science">🧪</span>
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Science</h3>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-sm text-gray-600">
+                <span>Level 1</span>
+                <span>0/0 Aufgaben</span>
+              </div>
+              <div className="w-full h-2 rounded bg-gray-100 overflow-hidden">
+                <div className="h-2 bg-green-400 w-0" />
+              </div>
+              <button
+                disabled
+                className="w-full h-12 rounded-md bg-gray-200 text-gray-500 cursor-not-allowed"
+              >
+                Bald verfügbar
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">

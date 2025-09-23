@@ -13,13 +13,18 @@ export interface Student {
 
 export interface Exercise {
   id: string
-  subject: "math" | "german" | "english"
-  level: 1 | 2 | 3
-  type: "multiple_choice" | "yes_no" | "sorting" | "text_input"
+  subject: string
+  class: number
+  chapter: string
+  topic: string
+  type: "multiple_choice" | "yes_no" | "text_input"
   question: string
-  options: string[]
-  correct_answer: string | number | boolean
+  options?: string[]
+  correctAnswer: number | string | boolean
   hint: string
+  difficulty: 1 | 2 | 3
+  coinReward: number
+  attempts?: number
 }
 
 export interface Admin {
@@ -37,4 +42,8 @@ export interface User {
   role: UserRole
   studentData?: Student
   adminData?: Admin
+  avatar?: string
+  gender?: "male" | "female"
+  coins?: number
+  class?: number
 }
